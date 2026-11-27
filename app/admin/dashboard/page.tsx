@@ -11,6 +11,7 @@ import { showToast } from '@/components/Toast';
 import { compressImage } from '@/lib/imageUtils';
 import { Child, AuditLog, Booking, UserProfile, PaymentProofRecord, GymHoliday } from '@/lib/types';
 import { isSuperAdmin } from '@/lib/auth';
+import { isBookingForSlot, isSameTimeSlot } from '@/lib/courseUtils';
 
 function calculateAge(dob: string): string {
   if (!dob) return '-';
@@ -297,7 +298,7 @@ function AdminDashboardContent() {
     const existingDayBookings = await store.getBookings(undefined, adminBookingDate);
     
     // Check double booking for the specific child
-    const childAlreadyBooked = existingDayBookings.some(b => b.child_id === adminBookingChild.id && (b.time_slot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.') === (adminBookingSlot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.') && b.status !== 'Cancelled');
+    const childAlreadyBooked = existingDayBookings.some(b => b.child_id === adminBookingChild.id && isSameTimeSlot(b.time_slot, adminBookingSlot, courseKeyName) && b.status?.toLowerCase() !== 'cancelled');
     if (childAlreadyBooked) {
       showToast('⚠️ เด็กคนนี้ถูกจองในรอบเวลานี้ไปแล้ว ไม่สามารถจองซ้ำได้');
       return;
@@ -310,17 +311,25 @@ function AdminDashboardContent() {
     const coursesList = store.getCoursesSync();
     const matchedCourse = coursesList.find(c => courseKeyName.toLowerCase().includes(c.display_title.toLowerCase()));
     const defaultMaxCapacity = matchedCourse?.max_capacity || 10;
+    const slotDot = (adminBookingSlot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.');
 
     const maxQuota =
       quotas[`${adminBookingDate}_${courseKeyName}_${adminBookingSlot}`] ??
+      quotas[`${adminBookingDate}_${courseKeyName}_${slotDot}`] ??
       quotas[`${adminDayName}_${courseKeyName}_${adminBookingSlot}`] ??
+      quotas[`${adminDayName}_${courseKeyName}_${slotDot}`] ??
       quotas[`${adminDayName}_${adminBookingSlot}`] ??
+      quotas[`${adminDayName}_${slotDot}`] ??
       quotas[`Everyday_${courseKeyName}_${adminBookingSlot}`] ??
+      quotas[`Everyday_${courseKeyName}_${slotDot}`] ??
       quotas[`Everyday_${adminBookingSlot}`] ??
+      quotas[`Everyday_${slotDot}`] ??
       quotas[`${courseKeyName}_${adminBookingSlot}`] ??
+      quotas[`${courseKeyName}_${slotDot}`] ??
       quotas[`${adminBookingDate}_${adminBookingSlot}`] ??
+      quotas[`${adminBookingDate}_${slotDot}`] ??
       defaultMaxCapacity;
-    const currentBooked = existingDayBookings.filter(b => (b.time_slot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.') === (adminBookingSlot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.') && b.status !== 'Cancelled').length;
+    const currentBooked = existingDayBookings.filter(b => isBookingForSlot(b, courseKeyName, adminBookingSlot)).length;
 
     if (currentBooked >= maxQuota) {
       showToast(`🔒 รอบเวลา ${adminBookingSlot} ในวันที่ ${adminBookingDate} ที่นั่งเต็มแล้ว (${currentBooked}/${maxQuota})`);

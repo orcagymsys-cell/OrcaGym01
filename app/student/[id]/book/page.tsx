@@ -5,6 +5,7 @@ import BackButton from '@/components/BackButton';
 import { store, setupRealtimeSubscriptions } from '@/lib/supabase';
 import { showToast } from '@/components/Toast';
 import { Child, Booking, GymHoliday } from '@/lib/types';
+import { isBookingForSlot } from '@/lib/courseUtils';
 
 const COURSE_SCHEDULES: Record<string, { weekday: string[]; weekend: string[] }> = {
   'Orca Cubs': {
@@ -199,22 +200,37 @@ export default function BookingCalendarPage() {
       );
       const defaultCourseCapacity = matchedCourse?.max_capacity || 10;
 
-      const currentBookedCount = allSlotBookings.filter(b => b.booking_date === selectedDate && (b.time_slot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.') === (selectedSlot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.') && b.status !== 'Cancelled' && b.status !== 'cancelled').length;
+      const currentBookedCount = allSlotBookings.filter(b => 
+        b.booking_date === selectedDate &&
+        isBookingForSlot(b, freshChild.course_name, selectedSlot)
+      ).length;
       
       const courseKeyName = freshChild.course_name || 'Orca Cubs';
       const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const currentDayName = dayNames[new Date(selectedDate).getDay()];
+      const slotDot = (selectedSlot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.');
       const customQuota = quotas[`${selectedDate}_${freshChild.course_name}_${selectedSlot}`]
+        ?? quotas[`${selectedDate}_${freshChild.course_name}_${slotDot}`]
         ?? quotas[`${selectedDate}_${courseKeyName}_${selectedSlot}`]
+        ?? quotas[`${selectedDate}_${courseKeyName}_${slotDot}`]
         ?? quotas[`${currentDayName}_${freshChild.course_name}_${selectedSlot}`]
+        ?? quotas[`${currentDayName}_${freshChild.course_name}_${slotDot}`]
         ?? quotas[`${currentDayName}_${courseKeyName}_${selectedSlot}`]
+        ?? quotas[`${currentDayName}_${courseKeyName}_${slotDot}`]
         ?? quotas[`${currentDayName}_${selectedSlot}`]
+        ?? quotas[`${currentDayName}_${slotDot}`]
         ?? quotas[`Everyday_${freshChild.course_name}_${selectedSlot}`]
+        ?? quotas[`Everyday_${freshChild.course_name}_${slotDot}`]
         ?? quotas[`Everyday_${courseKeyName}_${selectedSlot}`]
+        ?? quotas[`Everyday_${courseKeyName}_${slotDot}`]
         ?? quotas[`Everyday_${selectedSlot}`]
+        ?? quotas[`Everyday_${slotDot}`]
         ?? quotas[`${freshChild.course_name}_${selectedSlot}`]
+        ?? quotas[`${freshChild.course_name}_${slotDot}`]
         ?? quotas[`${courseKeyName}_${selectedSlot}`]
+        ?? quotas[`${courseKeyName}_${slotDot}`]
         ?? quotas[`${selectedDate}_${selectedSlot}`]
+        ?? quotas[`${selectedDate}_${slotDot}`]
         ?? defaultCourseCapacity;
         
       if (currentBookedCount >= customQuota) {
@@ -512,19 +528,33 @@ export default function BookingCalendarPage() {
                 c.internal_name?.toLowerCase().includes(child.course_name?.toLowerCase() || 'cubs')
               );
               const defaultCourseCapacity = matchedCourse?.max_capacity || 10;
+              const slotDot = (slot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.');
               const customQuota = quotas[`${selectedDate}_${child.course_name}_${slot}`]
+                ?? quotas[`${selectedDate}_${child.course_name}_${slotDot}`]
                 ?? quotas[`${selectedDate}_${courseKeyName}_${slot}`]
+                ?? quotas[`${selectedDate}_${courseKeyName}_${slotDot}`]
                 ?? quotas[`${currentDayName}_${child.course_name}_${slot}`]
+                ?? quotas[`${currentDayName}_${child.course_name}_${slotDot}`]
                 ?? quotas[`${currentDayName}_${courseKeyName}_${slot}`]
+                ?? quotas[`${currentDayName}_${courseKeyName}_${slotDot}`]
                 ?? quotas[`${currentDayName}_${slot}`]
+                ?? quotas[`${currentDayName}_${slotDot}`]
                 ?? quotas[`Everyday_${child.course_name}_${slot}`]
+                ?? quotas[`Everyday_${child.course_name}_${slotDot}`]
                 ?? quotas[`Everyday_${courseKeyName}_${slot}`]
+                ?? quotas[`Everyday_${courseKeyName}_${slotDot}`]
                 ?? quotas[`Everyday_${slot}`]
+                ?? quotas[`Everyday_${slotDot}`]
                 ?? quotas[`${child.course_name}_${slot}`]
+                ?? quotas[`${child.course_name}_${slotDot}`]
                 ?? quotas[`${courseKeyName}_${slot}`]
+                ?? quotas[`${courseKeyName}_${slotDot}`]
                 ?? quotas[`${selectedDate}_${slot}`]
+                ?? quotas[`${selectedDate}_${slotDot}`]
                 ?? defaultCourseCapacity;
-              const currentBookedCount = dateBookings.filter(b => (b.time_slot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.') === (slot || '').replace(/:/g, '.').replace(/^(\d)\./, '0$1.') && b.status !== 'Cancelled').length;
+              const currentBookedCount = dateBookings.filter(b => 
+                isBookingForSlot(b, child.course_name, slot)
+              ).length;
               const isFull = currentBookedCount >= customQuota;
               const isSelected = selectedSlot === slot;
 
