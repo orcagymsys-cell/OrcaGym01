@@ -584,7 +584,7 @@ export default function BookingCalendarPage() {
                         : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                     }`}
                   >
-                    {isFull ? '🔒 Full (เต็มแล้ว)' : `ว่าง ${customQuota - currentBookedCount}/${customQuota} ที่นั่ง`}
+                    {isFull ? '🔒 Full (เต็มแล้ว)' : `จองแล้ว ${currentBookedCount}/${customQuota} ที่นั่ง (ว่าง ${customQuota - currentBookedCount})`}
                   </span>
                 </div>
               );
