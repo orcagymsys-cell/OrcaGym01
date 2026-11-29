@@ -221,10 +221,11 @@ export default function HomePage() {
     expiryDay.setHours(0, 0, 0, 0);
     const daysUntil = Math.ceil((expiryDay.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24));
     
-    if (daysUntil <= 5 && basket.remaining_hours > 0) {
+    const basketRemaining = Math.max(0, basket.original_hours - (basket.attended_hours || 0));
+    if (daysUntil <= 5 && basketRemaining > 0) {
       showUnbookedNearExpiryBanner = true;
       daysUntilPkgExpiry = daysUntil;
-      unbookedClassesCount = basket.remaining_hours;
+      unbookedClassesCount = basketRemaining;
       pkgDurationText = basket.duration_text;
       totalPurchased = basket.original_hours;
       
@@ -240,7 +241,7 @@ export default function HomePage() {
   }
 
   // Remove the old totalAllocated etc since we loop over baskets
-  const totalRemaining = familyBaskets.reduce((sum, b) => sum + b.remaining_hours, 0);
+  const totalRemaining = familyBaskets.reduce((sum, b) => sum + Math.max(0, b.original_hours - (b.attended_hours || 0)), 0);
   const isBasketLow = totalRemaining <= 2;
 
   // Check if ANY basket is low
@@ -408,6 +409,8 @@ export default function HomePage() {
           const pDate = new Date(basket.created_at);
           const pYearStr = pDate.getFullYear() + 543;
           const fmtPur = `${pDate.getDate()} ${monthShortNames[pDate.getMonth()]} ${pYearStr.toString().substring(2)}`;
+          const basketAttended = basket.attended_hours ?? 0;
+          const basketRemaining = Math.max(0, basket.original_hours - basketAttended);
           return (
             <div key={basket.id || idx} className="my-4 bg-white border-2 border-slate-200 p-4 rounded-3xl text-xs space-y-3 font-['Anuphan',sans-serif] shadow-xs">
               <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
@@ -417,7 +420,7 @@ export default function HomePage() {
                       <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
                     </svg>
                     <span className="absolute -top-1.5 -right-3.5 bg-[#ff3b69] text-white text-[11px] font-black px-2 py-0.5 rounded-full shadow-md border-2 border-white leading-none tracking-tight">
-                      {basket.allocated_hours ?? basket.used_hours ?? 0}/{basket.original_hours}
+                      {basketAttended}/{basket.original_hours}
                     </span>
                   </div>
                   <div className="flex flex-col pl-2">
@@ -430,7 +433,7 @@ export default function HomePage() {
                   </div>
                 </div>
                 <span className="text-blue-900 bg-sky-100 px-3 py-1.5 rounded-full text-[11px] font-extrabold border border-sky-300 shrink-0">
-                  คงเหลือ: <strong className="text-blue-700 text-sm">{basket.remaining_hours}</strong> ครั้ง
+                  คงเหลือ: <strong className="text-blue-700 text-sm">{basketRemaining}</strong> ครั้ง
                 </span>
               </div>
               <div className="grid grid-cols-3 text-center gap-1 bg-slate-50 p-2.5 rounded-2xl border border-slate-200 font-bold shadow-2xs">
@@ -439,12 +442,12 @@ export default function HomePage() {
                   <div className="text-slate-800 text-xs sm:text-sm font-extrabold">{basket.original_hours} ครั้ง</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-500 font-normal">จัดสรรแล้ว</div>
-                  <div className="text-rose-600 text-xs sm:text-sm font-extrabold">{basket.allocated_hours ?? basket.used_hours ?? 0} ครั้ง</div>
+                  <div className="text-[10px] text-slate-500 font-normal">ใช้ไปแล้ว</div>
+                  <div className="text-rose-600 text-xs sm:text-sm font-extrabold">{basketAttended} ครั้ง</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-500 font-normal">คงเหลือในตะกร้า</div>
-                  <div className="text-blue-700 text-xs sm:text-sm font-black">{basket.remaining_hours} ครั้ง</div>
+                  <div className="text-blue-700 text-xs sm:text-sm font-black">{basketRemaining} ครั้ง</div>
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 bg-sky-50/70 p-2.5 rounded-2xl border border-sky-100 text-[11px] font-semibold text-slate-700">
@@ -547,8 +550,8 @@ export default function HomePage() {
               <div className="bg-sky-50 border border-sky-200 p-4 rounded-2xl space-y-1 text-xs">
                 <div className="font-bold text-[#001a3a]">🛒 สรุปโควต้าตะกร้าครอบครัว</div>
                 <div>ซื้อรวม: <strong>{familyBaskets.reduce((acc, b) => acc + b.original_hours, 0)} ครั้ง</strong></div>
-                <div>จัดสรรให้เด็กแล้ว: <strong>{familyBaskets.reduce((acc, b) => acc + (b.used_hours || 0), 0)} ครั้ง</strong></div>
-                <div>คงเหลือครอบครัว: <strong className="text-blue-700">{familyBaskets.reduce((acc, b) => acc + (b.original_hours - (b.used_hours || 0)), 0)} ครั้ง</strong></div>
+                <div>ใช้ไปแล้ว: <strong>{familyBaskets.reduce((acc, b) => acc + (b.attended_hours || 0), 0)} ครั้ง</strong></div>
+                <div>คงเหลือครอบครัว: <strong className="text-blue-700">{familyBaskets.reduce((acc, b) => acc + Math.max(0, b.original_hours - (b.attended_hours || 0)), 0)} ครั้ง</strong></div>
               </div>
 
               </div>
