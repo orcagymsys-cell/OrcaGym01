@@ -334,11 +334,14 @@ export default function StudentDashboardPage() {
   const allKids = store
     .getChildrenSync()
     .filter((k) => k.parent_id === child?.parent_id);
+  const allFamilyBookingsSync = store
+    .getBookingsSync()
+    .filter((b) => allKids.some((k) => k.id === b.child_id));
   const familyBaskets = getFamilyBaskets(
     u,
     allKids,
     coursesFromDB,
-    activeBookings,
+    allFamilyBookingsSync,
   );
 
   // Find the basket that this child is currently consuming
